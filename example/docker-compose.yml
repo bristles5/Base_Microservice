@@ -1,0 +1,37 @@
+# Both ports are published to this machine only, because neither the service
+# nor MongoDB checks who is calling.
+services:
+  service:
+    build:
+      context: .
+      secrets:
+        - npmrc
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/items-service
+      HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  mongo-data:
+
+secrets:
+  npmrc:
+    file: ~/.npmrc
